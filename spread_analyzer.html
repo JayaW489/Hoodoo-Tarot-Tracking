@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spread Analyzer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0d0d0d;--surface:#161616;--border:#2a2a2a;--text:#e8e6e3;--text2:#888;--text3:#555;--up:rgba(120,180,120,.15);--upb:rgba(120,180,120,.3);--upt:#78b478;--rev:rgba(196,120,90,.15);--revb:rgba(196,120,90,.3);--revt:#c4785a;--accent:#d4a574}
+body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+.app{max-width:900px;margin:0 auto;min-height:100vh}
+.notif{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 20px;border-radius:4px;font-size:12px;font-weight:600;z-index:100;letter-spacing:.05em;display:none}
+.nav{padding:16px 20px;border-bottom:1px solid var(--border)}
+.nav-title{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--text2);margin-bottom:12px}
+.nav-btns{display:flex;gap:4px;flex-wrap:wrap}
+.nav-btn{background:transparent;border:1px solid var(--border);color:var(--text2);padding:6px 12px;border-radius:3px;font-size:11px;cursor:pointer;font-family:inherit;letter-spacing:.03em}
+.nav-btn.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.content{padding:20px}
+.input-header{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.input-header input{background:transparent;border:1px solid var(--border);color:var(--text);padding:8px;border-radius:3px;font-family:inherit;font-size:12px}
+.input-header input:last-child{flex:1;min-width:150px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}
+.cell{border:1px solid var(--border);border-radius:4px;padding:8px;display:flex;flex-direction:column;gap:4px;min-height:100px;transition:all .15s}
+.cell.filled{border-color:var(--text3)}
+.cell.rev{border-color:var(--revt);background:rgba(196,120,90,.04)}
+.cell-box{font-size:10px;font-weight:700;letter-spacing:.15em;color:var(--text3)}
+.cell-pos{font-size:9px;color:var(--text3);letter-spacing:.05em}
+.cell select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px;border-radius:2px;font-family:inherit;font-size:11px;width:100%}
+.rev-btn{background:transparent;border:1px solid var(--border);color:var(--text2);padding:3px 8px;border-radius:2px;cursor:pointer;font-family:inherit;font-size:11px;align-self:flex-start}
+.rev-btn.active{background:var(--rev);border-color:var(--revt);color:var(--revt)}
+.save-btn{background:var(--text);color:var(--bg);border:none;padding:10px 24px;border-radius:3px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:.05em;width:100%}
+.section-title{font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--text2);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:20px}
+.mini-cell{padding:6px 8px;border-radius:3px;font-size:11px;display:flex;gap:6px;align-items:center}
+.mini-u{background:var(--up);border:1px solid var(--upb)}
+.mini-r{background:var(--rev);border:1px solid var(--revb);color:var(--revt)}
+.mini-box{font-weight:700;font-size:10px;color:var(--text3);min-width:14px}
+.mini-card{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.finding{padding:8px 12px;border:1px solid var(--border);border-radius:3px;background:rgba(255,255,255,.02);margin-bottom:6px}
+.finding.hi{border-color:var(--upb);background:var(--up)}
+.finding.warn{border-color:var(--revb);background:var(--rev)}
+.finding-label{font-size:11px;font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.rule-tag{font-size:9px;padding:1px 6px;border-radius:2px;background:rgba(255,255,255,.08);color:var(--text2);font-weight:400}
+.finding-detail{font-size:11px;color:var(--text2);line-height:1.6}
+.card-def{padding:10px 12px;border:1px solid var(--border);border-radius:3px;margin-bottom:6px;background:rgba(212,165,116,.03);border-left:3px solid var(--accent)}
+.card-def-name{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px}
+.card-def-trad{font-size:9px;color:var(--text3);margin-bottom:4px}
+.card-def-meaning{font-size:11px;color:var(--text2);line-height:1.6;margin-bottom:4px}
+.card-def-q{font-size:10px;color:var(--text3);font-style:italic;line-height:1.5}
+.card-def-thread{font-size:10px;color:var(--upt);margin-top:4px}
+.outcome-section{margin-top:20px}
+.outcome-logged{padding:12px;border:1px solid var(--upb);border-radius:3px;background:var(--up);font-size:12px}
+.outcome-date{margin-top:6px;font-size:10px;color:var(--text3)}
+.outcome-input textarea{background:transparent;border:1px solid var(--border);color:var(--text);padding:10px;border-radius:3px;font-family:inherit;font-size:12px;min-height:60px;resize:vertical;width:100%;margin-bottom:8px}
+.outcome-btn{background:transparent;border:1px solid var(--text2);color:var(--text);padding:8px 16px;border-radius:3px;cursor:pointer;font-family:inherit;font-size:11px}
+.hist-item{padding:12px;border:1px solid var(--border);border-radius:3px;margin-bottom:6px;cursor:pointer;position:relative}
+.hist-date{font-size:11px;color:var(--text2);margin-bottom:6px}
+.hist-cards{display:flex;flex-wrap:wrap;gap:4px}
+.hist-card{font-size:10px;padding:2px 6px;border-radius:2px;background:var(--up);border:1px solid var(--upb)}
+.hist-card.r{background:var(--rev);border:1px solid var(--revb);color:var(--revt)}
+.hist-note{font-size:11px;color:var(--text3);margin-top:6px;font-style:italic}
+.hist-outcome{font-size:10px;color:var(--upt);margin-top:4px}
+.del-btn{position:absolute;top:8px;right:8px;background:transparent;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:2px 6px;font-family:inherit}
+.empty{padding:30px;text-align:center;color:var(--text3);font-size:12px}
+.pat-section{margin-bottom:24px}
+.pat-title{font-size:11px;font-weight:600;margin-bottom:10px;color:var(--text)}
+.pat-item{padding:10px 12px;border:1px solid var(--border);border-radius:3px;margin-bottom:6px}
+.pat-config{display:flex;gap:10px;font-size:11px;color:var(--text2);margin-bottom:4px}
+.pat-tag{padding:1px 6px;border-radius:2px;background:var(--up);color:var(--upt);font-size:9px;font-weight:600}
+.pat-outcome{font-size:12px;line-height:1.5}
+.pat-date{font-size:10px;color:var(--text3);margin-top:4px}
+.freq-item{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:11px}
+.freq-label{min-width:100px;color:var(--text2)}
+.freq-bar{flex:1;height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.freq-fill{height:100%;background:var(--text);border-radius:3px;transition:width .3s}
+.freq-count{min-width:30px;text-align:right;color:var(--text3);font-size:10px}
+.offset-item{display:flex;gap:12px;font-size:11px;margin-bottom:4px;align-items:center}
+.offset-note{color:var(--text3);font-size:10px}
+.offset-avg{margin-top:10px;padding:8px 12px;border:1px solid var(--upb);border-radius:3px;font-size:12px;font-weight:600}
+.def-view{padding:20px}
+.def-search{background:transparent;border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:3px;font-family:inherit;font-size:12px;width:100%;margin-bottom:16px}
+.analysis-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:12px;color:var(--text2);flex-wrap:wrap;gap:8px}
+.analysis-note{font-style:italic}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="notif" id="notif"></div>
+<div class="nav">
+<div class="nav-title">SPREAD ANALYZER</div>
+<div class="nav-btns" id="nav-btns"></div>
+</div>
+<div class="content" id="main-content"></div>
+</div>
+
+<script>
+const CARD_DEFS = {
+  "The Free Man": {"meaning":"Freedom as a state of being. Following your calling despite consequences. Unshakeable faith. The courage to take risks. Not deep — depth prohibits unrestricted movement on the surface.","questions":"What is the best/worst that could happen? Can you live without ever knowing? Are you really that deep? Follow your bliss.","trad":"The Fool","suitThread":""},
+  "Black Herman": {"meaning":"Make that which you desire manifest. The difference between a dream and a goal is a plan. Know exactly why each step is necessary. The power of creation exists within a focused, methodical mind that is aware of itself.","questions":"If you fail to plan, you plan to fail. Do you really believe it\'s possible? Are your talents being put to good use? What are you creating/manifesting/permitting right now?","trad":"The Magician","suitThread":"Sticks/Mother: faith, lineage/transmission, solitary calling, community benefit, hidden becoming known, discipline/preparation"},
+  "Miss Ida": {"meaning":"Slow down and consult your inner voice. Stop tapping your foot. Do you know what might be down the road? Go within. Seven years of candles before she was ready.","questions":"Trust your intuition. Let go and let God. Are you being impatient? Everyone has a dark side — are you aware of how yours works? Call your mother.","trad":"The High Priestess","suitThread":"Baskets/Father: patience/waiting, hidden information, inner consultation, premature action costs, relationships/bonds, duality/two sides"},
+  "The Big Queen": {"meaning":"Mother wit. The wisdom of ancestresses as portal to the past. The space between birth, death, and decay. Continuity. Always abundance, always beauty, always a reason to celebrate. The Big Queen is everything.","questions":"How do you give and receive pleasure? Do I accept compliments for my beauty with grace? What is my legacy? What does your mother have to say?","trad":"The Empress","suitThread":"Coins/Daughter: reputation/visibility, power exercised publicly, defiance of authority, reclaiming power, celebration + danger, self-sufficiency"},
+  "John Horse": {"meaning":"Take charge. No time for self-doubt or weakness. Get organized then charge full steam ahead. Even the greatest warriors require support — have the right spiritual teachers in your corner.","questions":"Effective leadership requires wise counsel. What does lineage mean to you? Get organized or prepare for defeat. What does your father have to say?","trad":"The Emperor","suitThread":"Knives/Son: surviving destruction, unavoidable consequences, self-control under pressure, the body/physical, truth through crisis, ego as obstacle"},
+  "Bishop Mason": {"meaning":"Humble yourself and trust teachers, guides, and elders. Rules, guidelines, rites, rituals. Group cohesion, cooperation, submission, temperance, conservatism. Not the best time to \'do you.\'","questions":"Is conformity always good or bad? What do you really believe in? Do you see the value in your cultural heritage? Get back in line. Follow the leader.","trad":"The Hierophant","suitThread":""},
+  "Courting": {"meaning":"Appraise the value of your attachments in terms of long-term goals. Review your ethics. Make an honest assessment. Make a choice. Not just about romance — about all relationships and unspoken contracts.","questions":"What binds you to her, him, this, or that? Is that healthy? Are your morals, values, and goals aligned? Are you on the same page or entirely different books?","trad":"The Lovers","suitThread":""},
+  "Railroad Bill": {"meaning":"Increase your efforts to ensure victory. Confidence, determination, discipline, persistence, assertiveness. Take-no-prisoners attitude. Toughen up or risk loss.","questions":"If you don\'t plan to win, why are you playing? Success is the best revenge. It\'s called self-esteem for a reason. Stop waiting for others to cheer you on.","trad":"The Chariot","suitThread":""},
+  "Strength": {"meaning":"Subtlety, patience, endurance. Not brute force. We are all strong or we wouldn\'t be here. Don\'t push too hard or act a fool. Brute force will backfire now.","questions":"Are you strong enough to be compassionate? Use persuasion. Don\'t give up. Reject attempts at intimidation. Stop complaining. Take a chill pill.","trad":"Strength","suitThread":""},
+  "Dr. Grant": {"meaning":"Alone time to recharge. Solitude in nature to reflect and listen. Perceiving the interrelationships of all things. Extraction of power from fundamental reality. No two people or jobs are alike.","questions":"Do you understand the importance of alone time? Silence is golden. Focus on finding out the truth. Be in the world, not of it. Follow your inner voice.","trad":"The Hermit","suitThread":""},
+  "Aunt Caroline": {"meaning":"Fate is a factor. Everything turned out exactly how it was supposed to. No one can escape their fate. Incidents are no accidents. Expect the unexpected. Consider the big picture.","questions":"This was fated. When one door closes, another opens. Get out of your own way. Why were you born? Do you respect the cycle of life?","trad":"Wheel of Fortune","suitThread":""},
+  "Dr. Buzzard": {"meaning":"Justice is a social construct. There is no negative karma for the bull goring the matador. The rootworker understands this. Being a law unto oneself. His way is the only option.","questions":"What would be a fair way to resolve this? Did you do something wrong? Have you taken responsibility? If something is forgivable, then forgive. If not, now what?","trad":"Justice","suitThread":""},
+  "Gullah Jack": {"meaning":"Feeling stuck or severely limited. Endure discomfort nobly. Be patient. Don\'t resist or force things to proceed prematurely. Accept consequences. Sacrifice of your own desires for the good of the whole.","questions":"Wait. Pause and reflect. Accept it. What will it take to let it go? It\'s okay to change your mind. Put the needs of others first.","trad":"The Hanged Man","suitThread":""},
+  "The Ancestors": {"meaning":"The only thing truly permanent is impermanence. Every end is a new beginning. Neither time nor space can separate us from our kin. Ancestral veneration should inform behavior daily and continually.","questions":"Put the past behind you. Learn to embrace the unknown. Do you know who your ancestors are? In what ways are you and your ancestors the same?","trad":"Death","suitThread":""},
+  "Father Simms": {"meaning":"Review your position. Consider a more balanced perspective. Don\'t force black and white. Don\'t respond until you feel more centered. Premature response causes deep regret. Two-headed doctor — does good and bad work.","questions":"What would be gained by compromising? Are you being fair? Sometimes less is more. Extremists never think they\'re extreme. Peace is priceless.","trad":"Temperance","suitThread":""},
+  "Miss Robinson": {"meaning":"Negative situation that could become more unpleasant, unhealthy, or dangerous. Stop it before things go too far. Addiction or obsession. Beware of liars, backbiters, frenemies.","questions":"Am I feeling trapped? Evil is a point of view. Don\'t let your mouth write a check your ass can\'t cash. Why don\'t I believe in myself?","trad":"The Devil","suitThread":""},
+  "The Big House": {"meaning":"Sudden change. No opportunity to adjust. Fight the urge to resist or deny. Seek support immediately. The truth hurts. Perhaps it\'s not such a big surprise — you just weren\'t ready to see it.","questions":"Is this a breakdown or a breakthrough? In what way does this change hurt your ego? Mind your temper. How could this experience inspire you to new heights?","trad":"The Tower","suitThread":""},
+  "The Grandchildren": {"meaning":"Relief from stress, negativity, or despair is on its way. Be patient and you will see proof. Blessings shall abound. The ultimate symbol of hope — wishes placed on grandchildren.","questions":"Believing doesn\'t require proof. Give without seeking anything in return. Miracles happen every day. Blessings are on the way.","trad":"The Star","suitThread":""},
+  "Pa": {"meaning":"You might not know everything. Details possibly being purposely hidden. You sense something is wrong. The moon reflects under 15 percent of the sun\'s light. Men conceal their feelings. The dark side of the force.","questions":"You might be being deceived. Don\'t ignore that bad feeling. Self-deception is ultimately self-destruction. Pay attention to signs, visions, and warnings.","trad":"The Moon","suitThread":""},
+  "Big Mama": {"meaning":"No matter how dark it is now, the light is coming. This is your time to shine. Share your glory, your light, your power. Like the sun — warm, centralized force without whom growth would be impossible.","questions":"Do you fear being brilliant or successful? It\'s okay to be the center of attention. Confidence is the best cosmetic. What do you need to look and feel your best?","trad":"The Sun","suitThread":""},
+  "Dem Bones": {"meaning":"Focus on what you need rather than what you want. Put your ego aside. No one escapes judgment, even if the judge is oneself. The neutral position is no longer an option.","questions":"Time for honest self-assessment. Are you still in alignment? If you want a fresh start, start fresh. Do others need to know where you stand?","trad":"Judgment","suitThread":""},
+  "The Garden": {"meaning":"You\'ve successfully taken care of business. Time to reap what you\'ve sown. Count your blessings. Mind your own business. The solution has arrived. There is nothing more to seek.","questions":"In what ways do you heal the world? What makes you feel safe, grounded, and whole? Stop and smell the roses. You made it. Now enjoy it.","trad":"The World","suitThread":""},
+  "Mother of Baskets": {"meaning":"Archetype of the compassionate mother. Positive: empathetic, supportive, psychic, introspective, spiritual, intuitive, loving. Negative: needy, emotionally unstable, impractical, crybaby, pushover.","questions":"","trad":"","suitThread":""},
+  "Father of Baskets": {"meaning":"Archetype of the nurturing father and provider. Positive: kind, generous, diplomatic, tolerant, reliable, resourceful, honest, wise. Negative: emotionally manipulative, moody, self-destructive, deceptive.","questions":"","trad":"","suitThread":""},
+  "Daughter of Baskets": {"meaning":"Generally the bearer of good news. Positive: charming, imaginative, creative, loyal, great communication skills. Negative: delusional, jealous, pathological liar, con artist, suppresses feelings.","questions":"","trad":"","suitThread":""},
+  "Son of Baskets": {"meaning":"Archetype of the idealist. Positive: artistic, deep, inquisitive, unafraid of intimacy or commitment, sees the big picture, great sense of humor. Negative: immature, unproductive, undiscerning, avoids responsibility, detached from reality.","questions":"","trad":"","suitThread":""},
+  "Mother of Sticks": {"meaning":"One of the most uplifting cards. Positive: optimistic, fiery, confident, courageous, focused, powerful. Negative: malicious, overbearing, arrogant, two-faced, workaholic, drama queen.","questions":"","trad":"","suitThread":""},
+  "Father of Sticks": {"meaning":"Generally beneficent. Positive: visionary, adventurous, goal-oriented, wise, trustworthy, can-do attitude, natural-born leadership. Negative: cowardly, incompetent, immature, impotent, reckless.","questions":"","trad":"","suitThread":""},
+  "Daughter of Sticks": {"meaning":"Getting pumped up and maintaining high energy until the end. Positive: passionate, determined, bold, free-spirited, charming, revolutionary, self-assured. Negative: hot-tempered, abusive, overly competitive, insecure, loud, habitual procrastinator.","questions":"","trad":"","suitThread":""},
+  "Son of Sticks": {"meaning":"Youthful vigor. Positive: loyal, idealistic, creative, enthusiastic, solution-based, fearless, independent, loves to learn. Negative: unreliable, pushy, indecisive, confused, selfish, lazy, emphasizes the unpleasant.","questions":"","trad":"","suitThread":""},
+  "Mother of Knives": {"meaning":"Archetype of the warrior queen. Positive: perceptive, analytical, forthright, witty, independent, resilient, highly intelligent, deep, sets clear boundaries. Negative: perfectionist, coldhearted, aggressive, bitchy.","questions":"","trad":"","suitThread":""},
+  "Father of Knives": {"meaning":"Quintessential dominant male. Positive: assertive, intellectual, ethical, analytical, mature, just leader. Negative: cruel, opinionated, vicious, abusive, stoic, tyrannical, stubborn.","questions":"","trad":"","suitThread":""},
+  "Daughter of Knives": {"meaning":"Swift delivery of messages and accomplishment of goals. Positive: logical, quick-witted, action-oriented, well-informed, direct, philosophical, up for a challenge. Negative: sarcastic, condescending, rude, impatient, domineering, insensitive, pedantic.","questions":"","trad":"","suitThread":""},
+  "Son of Knives": {"meaning":"Tendency to go too hard and provoke others. Positive: innovative, gung ho, energetic, vigilant, clever, persuasive. Negative: pushy, aggressive, two-faced, gossip, hustler, takes unnecessary risks.","questions":"","trad":"","suitThread":""},
+  "Mother of Coins": {"meaning":"Investing time and energy to improve quality of life. Positive: animal lover, in tune with nature, caring, practical, resourceful, body-positive, keeps her word. Negative: self-absorbed, materialistic, shopaholic, gold digger.","questions":"","trad":"","suitThread":""},
+  "Father of Coins": {"meaning":"Personification of a wealthy, successful businessman. Positive: efficient leader, responsible, disciplined, reliable, enterprising, lucky, focused on abundance. Negative: classist, show-off, braggart, bad investments, gambling problems.","questions":"","trad":"","suitThread":""},
+  "Daughter of Coins": {"meaning":"Don\'t overlook the mundane. Little things matter most. Positive: hard worker, committed, organized, honest, values tradition, wants to do the right thing. Negative: anal-retentive, pessimistic, stubborn, joyless, compulsive, fearful, perfectionist.","questions":"","trad":"","suitThread":""},
+  "Son of Coins": {"meaning":"Importance of thorough planning. If you fail to plan, you plan to fail. Positive: grounded, stylish, sets clear goals, has faith, values education, a comfort to others. Negative: easily overwhelmed, debt-prone, unfocused, obsessive, buzzkill, poverty consciousness.","questions":"","trad":"","suitThread":""},
+  "Ace of Baskets": {"meaning":"Positive: compassion, emotional renewal, peace, falling in love, conception, new relationships, happiness, abundance, intuition, healing old wounds. Negative: suppressed feelings, unrequited love, overly emotional, miscarriage, bad breakups.","questions":"","trad":"","suitThread":""},
+  "2 of Baskets": {"meaning":"Positive: harmonious partnership, reciprocity, warmth, romance, equality, reconciliation, mutual respect, serious commitment. Negative: distrust, rejection, breakup, miscommunication, resentment, divorce, incompatibility.","questions":"","trad":"","suitThread":""},
+  "3 of Baskets": {"meaning":"Positive: parties, reunion, good fortune, hobbies, plenty, renewed health, collaborations, spending time with friends. Negative: overindulgence, addicts, party\'s over, promiscuity, ill health, cheaters.","questions":"","trad":"","suitThread":""},
+  "4 of Baskets": {"meaning":"Positive: revitalization, meditation, introspection, end of stagnation. Negative: boredom, withdrawal, fatigue, dissatisfaction, apathy, lack of motivation, depression, rejecting assistance.","questions":"","trad":"","suitThread":""},
+  "5 of Baskets": {"meaning":"Positive: moving on, forgiving yourself, renewed hope, seeking help, recovery, feeling alive again, letting go. Negative: brooding, mourning, loss, resentment, unwelcome change, abandonment, failure, bitterness.","questions":"","trad":"","suitThread":""},
+  "6 of Baskets": {"meaning":"Positive: rekindling old flame, clear conscience, restored harmony, play, reflecting on good old days, growing up, happy childhood memories. Negative: unhealthy obsession with past, homesickness, skeletons tumbling out, clinging to outdated beliefs.","questions":"","trad":"","suitThread":""},
+  "7 of Baskets": {"meaning":"Positive: visionaries, realists, restored clarity, vision quests, multiple options, vivid imaginations, meditation. Negative: confusion, lack of focus, dream world, unrealistic expectations, escapism, self-deception, too many choices.","questions":"","trad":"","suitThread":""},
+  "8 of Baskets": {"meaning":"Positive: becoming independent, moving on, leaving the past behind, finding oneself, retreat, relocating, seekers of truth. Negative: fear of the unknown, unhealthy attachments, fear of commitment, abandoning responsibilities.","questions":"","trad":"","suitThread":""},
+  "9 of Baskets": {"meaning":"Positive: dreams fulfilled, plenty, wishes come true, sensuality, rewards, hitting the jackpot, happiness, pampering, prosperity, gratitude, making it. Negative: materialistic, greed, never satisfied, gluttony, spoiled, narcissists, shattered dreams.","questions":"","trad":"","suitThread":""},
+  "10 of Baskets": {"meaning":"Positive: happy families, spiritual contentment, consensus, harmonious relationships, blessings, shared values, celebrations with loved ones. Negative: family disputes, losing home, estranged, family secrets, toxic relatives, instability.","questions":"","trad":"","suitThread":""},
+  "Ace of Sticks": {"meaning":"Positive: new opportunities, optimism, self-expression, passion, virility, facing fears, taking the bull by the horns, conception, courage, growth, use the force. Negative: impotence, lack of direction, distractions, self-doubt, delays, creative blocks.","questions":"","trad":"","suitThread":""},
+  "2 of Sticks": {"meaning":"Positive: partnerships, planning for the future, speaking your mind, progress, ambition, going against the grain, power to persuade. Negative: canceled plans, prolonged waiting, feeling stuck, fear of change, being replaced.","questions":"","trad":"","suitThread":""},
+  "3 of Sticks": {"meaning":"Positive: improved finances, travel, exploration, becoming a leader, seeing the big picture, expansion, power moves, game-changing advice. Negative: nothing working out, unforeseen obstacles, hidden adversaries, short-term thinking.","questions":"","trad":"","suitThread":""},
+  "4 of Sticks": {"meaning":"Positive: cause for celebration, special event, relaxation, laying down roots, feeling blessed, prosperity, freedom, dreams coming true. Negative: conflict, minor delays, family dysfunction, instability, feeling unwelcome.","questions":"","trad":"","suitThread":""},
+  "5 of Sticks": {"meaning":"Positive: healthy competition, diversity, assertiveness, having faith you can win, battle of wits, relief from tension. Negative: unnecessary drama, haters, trolls, grudges, easily intimidated, pretending things are okay.","questions":"","trad":"","suitThread":""},
+  "6 of Sticks": {"meaning":"Positive: victory, getting promoted, overcoming hardship, recognition, high self-esteem, becoming a VIP, being sought for expertise. Negative: flatterers, frenemies, pompous, fall from grace, needing constant validation, epic fails.","questions":"","trad":"","suitThread":""},
+  "7 of Sticks": {"meaning":"Positive: standing your ground, strength in adversity, defending beliefs, final showdown, resisting authority, protecting what\'s yours, summoning inner strength. Negative: being pushed around, doormat, fighting a losing battle, surrendering.","questions":"","trad":"","suitThread":""},
+  "8 of Sticks": {"meaning":"Positive: rapid progress, forward movement, communication, finding resolution, excitement, gaining momentum, being in alignment, ending delays. Negative: serious emergency, wasted energy, reckless behavior, hasty decisions, failure to recognize signs.","questions":"","trad":"","suitThread":""},
+  "9 of Sticks": {"meaning":"Positive: defending yourself, test of faith, perseverance, being prepared, fight to the death, willpower, resilience, guarding boundaries. Negative: defeatist attitude, paranoia, refusing to compromise, trusting the wrong people.","questions":"","trad":"","suitThread":""},
+  "10 of Sticks": {"meaning":"Positive: loads being lifted, knowing when to ask for help, learning to delegate, focusing on self-care, taking a day off. Negative: stress, feeling burdened, overworking, breaking point, too many responsibilities, inability to say no.","questions":"","trad":"","suitThread":""},
+  "Ace of Knives": {"meaning":"Positive: facing fears, logic, triumph over adversity, breakthroughs, clarity, determination, mind power, seeing through illusions, justice, calling it as you see it. Negative: inappropriate speech, clouded judgment, inability to concentrate, bullies, being indecisive.","questions":"","trad":"","suitThread":""},
+  "2 of Knives": {"meaning":"Positive: a truce, making a firm decision, renewed action, lies exposed, saying what you mean, facing consequences, crossroads. Negative: feeling stuck, tense situations, stalemate, self-doubt, suppressed feelings, avoiding real issues, fence riders.","questions":"","trad":"","suitThread":""},
+  "3 of Knives": {"meaning":"Positive: pain subsiding, resurrection, renewed optimism, reconciliation, seeking help, learning to cope, healing, worst being over. Negative: heartbreak, emotional trauma, betrayal, rejection, devastating loss, loneliness, sickness, bad breakups.","questions":"","trad":"","suitThread":""},
+  "4 of Knives": {"meaning":"Positive: well-deserved rest, introversion, prayer, re-centering, relief from stress, finding sanctuary, contemplation, recovery, meditation. Negative: exhaustion, detention, feeling burned out, enforced isolation, stagnation, restlessness.","questions":"","trad":"","suitThread":""},
+  "5 of Knives": {"meaning":"Positive: making amends, conflict resolved, vindication, overcoming challenges, treachery exposed, fighting back, confronting evil, compromise. Negative: manipulation, revenge, betrayal, exploitation, humiliation, self-sabotage, hidden enemies, haters.","questions":"","trad":"","suitThread":""},
+  "6 of Knives": {"meaning":"Positive: leaving troubles behind, moving on, going with the flow, accepting change, new attitude, travel, letting go of what you\'ve outgrown, relief. Negative: resistance to change, lethargy, being stuck in negative patterns, escapism, laziness.","questions":"","trad":"","suitThread":""},
+  "7 of Knives": {"meaning":"Positive: strategic planning, sincere apology, constructive criticism, reparations, confessions, turning over a new leaf. Negative: cheaters, thieves, spies, saboteurs, hidden agendas, conspiracies, betrayal, deception, imposters, users.","questions":"","trad":"","suitThread":""},
+  "8 of Knives": {"meaning":"Positive: believing in yourself again, empowered thinking, removal of obstacles, escape from bondage, acquittal, ceasing to be your own worst enemy, renewed hope. Negative: feeling oppressed, self-hate, unable to move, fear of the unknown, self-limiting beliefs, masochists.","questions":"","trad":"","suitThread":""},
+  "9 of Knives": {"meaning":"Positive: renewed hope, end of suffering, worst being over, good news, seeking help, letting go. Negative: anxieties, stress, despair, sleepless nights, worst fears coming true, guilt, depression, nightmares, thoughts of suicide, hopelessness.","questions":"","trad":"","suitThread":""},
+  "10 of Knives": {"meaning":"Positive: surviving a disaster, being discerning about whom you trust, learning from mistakes, getting saved in the nick of time. Negative: defeat, martyrdom, end of a cycle, hitting rock bottom, betrayal, chronic pain, refusing to accept it\'s over.","questions":"","trad":"","suitThread":""},
+  "Ace of Coins": {"meaning":"Positive: inheritance, receiving money/gifts, new financial opportunities, productivity, fertility, job offers, abundance, manifestation, windfalls. Negative: broke, bad investments, greed, excessive spending, stinginess, bankruptcy.","questions":"","trad":"","suitThread":""},
+  "2 of Coins": {"meaning":"Positive: well-balanced life, priorities in the right order, splitting responsibilities, reliable partnerships, multitasking, adaptability. Negative: failure to prioritize, disorganization, paycheck-to-paycheck, too many irons in the fire, credit card debt.","questions":"","trad":"","suitThread":""},
+  "3 of Coins": {"meaning":"Positive: employment, professional growth, high standards, appreciation, beneficial use of talents, promotions, detail-oriented, collaborations. Negative: incompetence, missed opportunities, know-it-alls, demotions, poor work ethic.","questions":"","trad":"","suitThread":""},
+  "4 of Coins": {"meaning":"Positive: financial security, material gains, sound investments, inheritance, careful budgeting, living within means, conservatism. Negative: greed, hoarders, selfishness, wastefulness, clingy, scarcity consciousness, controlling, fear of change.","questions":"","trad":"","suitThread":""},
+  "5 of Coins": {"meaning":"Positive: hard times coming to an end, new job after unemployment, renewed faith, recovery from financial ruin, improved luck, light at the end of the tunnel. Negative: unemployment, homelessness, worry, adversity, misfortune, isolation, ill health.","questions":"","trad":"","suitThread":""},
+  "6 of Coins": {"meaning":"Positive: charitable giving, generosity, debt repayment, grants, philanthropy, financial aid, fairness, mentoring, helping others. Negative: being cut off financially, extortion, users, gold diggers, gifts with strings attached, con artists.","questions":"","trad":"","suitThread":""},
+  "7 of Coins": {"meaning":"Positive: return on investments, slow and steady progress, assessments, waiting for results, long-term thinking, finishing what you started, reflecting. Negative: feeling time has been wasted, fruitless endeavors, workaholics, giving up prematurely, dead-end jobs, wasted energy.","questions":"","trad":"","suitThread":""},
+  "8 of Coins": {"meaning":"Positive: skill development, working hard, craftsmanship, job training, apprenticeship, thorough research, project development, mastering a subject, entrepreneurship. Negative: perfectionism, shortcuts, shoddy work, fake gurus, lack of ambition.","questions":"","trad":"","suitThread":""},
+  "9 of Coins": {"meaning":"Positive: self-reliance, well-deserved success, prosperity from hard work, self-employed, property owners, luxury, discipline, enjoyment of finer things, relaxation. Negative: financial setbacks, hustlers, pretending to care for gain, shopaholics, snobs.","questions":"","trad":"","suitThread":""},
+  "10 of Coins": {"meaning":"Positive: strong family ties, supportive relatives, ancestors, inheritance, old money, proud legacies, financial stability, unexpected windfalls. Negative: broken families, shameful legacies, nepotism, money problems, fighting over money.","questions":"","trad":"","suitThread":""},
+};
+
+const SUIT_THREADS = {
+  "Sticks": "Faith, lineage/transmission, solitary calling, community benefit, hidden becoming known, discipline/preparation",
+  "Baskets": "Patience/waiting, hidden information, inner consultation, premature action costs, relationships/bonds, duality/two sides",
+  "Coins": "Reputation/visibility, power exercised publicly, defiance of authority, reclaiming power, celebration + danger, self-sufficiency",
+  "Knives": "Surviving destruction, unavoidable consequences, self-control under pressure, the body/physical, truth through crisis, ego as obstacle",
+};
+
+
+const SUITS = ["Baskets","Sticks","Knives","Coins"];
+const SUIT_ORDER = {Sticks:0,Baskets:1,Coins:2,Knives:3};
+const RANKS = ["Ace","2","3","4","5","6","7","8","9","10"];
+const COURTS = ["Son","Daughter","Mother","Father"];
+const MAJORS = ["The Free Man","Black Herman","Miss Ida","The Big Queen","John Horse","Bishop Mason","Courting","Railroad Bill","Strength","Dr. Grant","Aunt Caroline","Dr. Buzzard","Gullah Jack","The Ancestors","Father Simms","Miss Robinson","The Big House","The Grandchildren","Pa","Big Mama","Dem Bones","The Garden"];
+
+const ALL_CARDS = [
+  ...MAJORS.map(n=>({name:n,type:"major",suit:null,rank:null,court:null})),
+  ...SUITS.flatMap(s=>RANKS.map(r=>({name:`${r} of ${s}`,type:"minor",suit:s,rank:r,court:null}))),
+  ...SUITS.flatMap(s=>COURTS.map(c=>({name:`${c} of ${s}`,type:"court",suit:s,rank:null,court:c})))
+];
+
+const POSITIONS = [
+  {box:1,row:1,col:1,label:"Past Relating"},
+  {box:2,row:1,col:2,label:"Past Creating"},
+  {box:3,row:1,col:3,label:"Past Outcome"},
+  {box:4,row:2,col:1,label:"Present Relating"},
+  {box:5,row:2,col:2,label:"Present Creating (Pivot)"},
+  {box:6,row:2,col:3,label:"Present Outcome"},
+  {box:7,row:3,col:1,label:"Future Relating"},
+  {box:8,row:3,col:2,label:"Future Creating"},
+  {box:9,row:3,col:3,label:"Future Outcome (Pure)"}
+];
+const COL_NAMES={1:"Relating",2:"Creating",3:"Outcome"};
+const ROW_NAMES={1:"Past",2:"Present",3:"Future"};
+
+// State
+let spreads=[], outcomes={}, currentView="input", selectedSpread=null;
+let currentCards=POSITIONS.map(p=>({box:p.box,card:"",reversed:false,cardData:null}));
+let spreadDate=new Date().toISOString().slice(0,16), spreadNote="";
+
+// Storage
+async function load(){
+  try{const r=await window.storage.get("spreads-data");spreads=r?JSON.parse(r.value):[];}catch{spreads=[];}
+  try{const r=await window.storage.get("outcomes-data");outcomes=r?JSON.parse(r.value):{};}catch{outcomes={};}
+}
+async function saveSpreads(){try{await window.storage.set("spreads-data",JSON.stringify(spreads));}catch(e){console.error(e);}}
+async function saveOutcomes(){try{await window.storage.set("outcomes-data",JSON.stringify(outcomes));}catch(e){console.error(e);}}
+
+function notify(msg){const n=document.getElementById("notif");n.textContent=msg;n.style.display="block";setTimeout(()=>n.style.display="none",2500);}
+
+// Analysis engine
+function analyzeSpread(cards){
+  const f=[];if(cards.filter(c=>c.card).length<9)return f;
+  const g={};cards.forEach(c=>{g[c.box]=c;});
+  const upright=cards.filter(c=>!c.reversed).length;
+  const reversed=cards.filter(c=>c.reversed).length;
+  f.push({rule:0,type:"ratio",label:"Orientation Ratio",detail:`${upright} upright, ${reversed} reversed`});
+  const types={major:0,minor:0,court:0};
+  cards.forEach(c=>{if(c.cardData)types[c.cardData.type]++;});
+  f.push({rule:0,type:"types",label:"Type Distribution",detail:`${types.major} majors, ${types.court} courts, ${types.minor} minors`});
+  if(types.major===3&&types.court===3&&types.minor===3)f.push({rule:0,type:"balance",label:"Perfect Type Balance",detail:"3/3/3 distribution achieved"});
+  
+  // Latin square
+  const up=cards.filter(c=>!c.reversed);
+  const uRows=new Set(up.map(c=>POSITIONS[c.box-1].row));
+  const uCols=new Set(up.map(c=>POSITIONS[c.box-1].col));
+  if(upright===3&&uRows.size===3&&uCols.size===3)f.push({rule:0,type:"latin",label:"Latin Square",detail:"Uprights form a perfect permutation — one per row, one per column."});
+
+  // Symmetry
+  const rp=[1,2,3].map(r=>[1,2,3].map(c=>g[((r-1)*3)+c]?.reversed?"R":"U").join(""));
+  const cp=[1,2,3].map(c=>[1,2,3].map(r=>g[((r-1)*3)+c]?.reversed?"R":"U").join(""));
+  if(rp[0]===cp[0]&&rp[1]===cp[1]&&rp[2]===cp[2])f.push({rule:6,type:"sync",label:"Fate-Epiphany Synchronization",detail:"Row orientations mirror column orientations."});
+
+  // Anti-diagonal
+  const ad=[3,5,7].map(b=>g[b]);
+  if(ad.every(c=>c?.reversed))f.push({rule:2,type:"structural",label:"Anti-Diagonal Reversed",detail:"Boxes 3, 5, 7 all reversed. May be structural condition."});
+  if(ad.every(c=>!c?.reversed))f.push({rule:0,type:"structural",label:"Anti-Diagonal Upright",detail:"Boxes 3, 5, 7 all upright."});
+
+  // Main diagonal
+  const md=[1,5,9].map(b=>g[b]);
+  if(md.every(c=>c?.reversed))f.push({rule:0,type:"structural",label:"Main Diagonal Reversed",detail:"Boxes 1, 5, 9 all reversed."});
+  if(md.every(c=>!c?.reversed))f.push({rule:0,type:"structural",label:"Main Diagonal Upright",detail:"Boxes 1, 5, 9 all upright."});
+
+  // Rule 1: out-of-sequence
+  for(let r=1;r<=3;r++){
+    const rc=[1,2,3].map(c=>g[((r-1)*3)+c]).filter(c=>c?.cardData);
+    const courts=rc.filter(c=>c.cardData.type==="court"&&c.cardData.court);
+    const crg={};courts.forEach(c=>{const k=c.cardData.court;if(!crg[k])crg[k]=[];crg[k].push(c);});
+    Object.entries(crg).forEach(([rank,group])=>{
+      if(group.length>=2){const so=group.map(c=>SUIT_ORDER[c.cardData.suit]);
+        for(let i=1;i<so.length;i++){if(so[i]<so[i-1])f.push({rule:1,type:"temporal",label:`Same Rank Row ${r}`,detail:`Two ${rank}s: ${group.map(c=>`${c.card} (${c.reversed?"R":"U"})`).join(", ")}. Out of suit sequence.`});}}
+    });
+  }
+
+  // Box 1/9 mirror
+  const b1=g[1],b9=g[9];
+  if(b1&&b9){const m=b1.reversed!==b9.reversed?"opposite orientation":"same orientation";
+    f.push({rule:0,type:"mirror",label:"Box 1 ↔ Box 9 Mirror",detail:`${b1.card} (${b1.reversed?"R":"U"}) ↔ ${b9.card} (${b9.reversed?"R":"U"}). ${m}.`});}
+
+  // Columns
+  for(let c=1;c<=3;c++){
+    const cc=[1,2,3].map(r=>g[((r-1)*3)+c]);
+    const ori=cc.map(x=>x?.reversed?"R":"U").join(" → ");
+    const allR=cc.every(x=>x?.reversed),allU=cc.every(x=>!x?.reversed);
+    let st=allU?"Fully resolved":allR?"Fully unrecognized":!cc[2]?.reversed?"Resolving toward future":!cc[0]?.reversed&&cc[2]?.reversed?"Degrading":"Mixed";
+    const sf=cc.map(x=>x?.cardData?.suit||"Major").join(" → ");
+    const tf=cc.map(x=>x?.cardData?.type||"?").join(" → ");
+    const to=cc.map(x=>x?.cardData?.type);
+    let dir="";
+    if(to[0]==="court"&&to[2]==="major")dir="Personal → Universal";
+    else if(to[0]==="major"&&to[2]==="court")dir="Universal → Personal";
+    else if(to[0]==="major"&&to[2]==="minor")dir="Archetypal → Specific";
+    else if(to[0]==="minor"&&to[2]==="major")dir="Specific → Archetypal";
+    f.push({rule:3,type:"column",label:`${COL_NAMES[c]} Column`,detail:`${ori}. ${st}. Types: ${tf}. Suits: ${sf}.${dir?" Direction: "+dir:""}`});
+  }
+
+  // Rows
+  for(let r=1;r<=3;r++){
+    const rc=[1,2,3].map(c=>g[((r-1)*3)+c]);
+    const ori=rc.map(x=>x?.reversed?"R":"U").join(" → ");
+    const sf=rc.map(x=>x?.cardData?.suit||"Major").join(" → ");
+    const tf=rc.map(x=>x?.cardData?.type||"?").join(" → ");
+    f.push({rule:0,type:"row",label:`${ROW_NAMES[r]} Row`,detail:`${ori}. Types: ${tf}. Suits: ${sf}.`});
+  }
+
+  // Suit distribution
+  const sc={};cards.forEach(c=>{const s=c.cardData?.suit||"Major";sc[s]=(sc[s]||0)+1;});
+  f.push({rule:0,type:"suits",label:"Suit Distribution",detail:Object.entries(sc).map(([s,n])=>`${s}: ${n}`).join(", ")});
+
+  // Pivot
+  const pivot=g[5];
+  if(pivot)f.push({rule:20,type:"pivot",label:"Pivot (Box 5)",detail:`${pivot.card} (${pivot.reversed?"R — still converting":"U — conversion active"}). Type: ${pivot.cardData?.type}.`});
+
+  // Box 9
+  if(b9)f.push({rule:0,type:"outcome",label:"Pure Outcome (Box 9)",detail:`${b9.card} (${b9.reversed?"R — not yet recognized":"U — recognized"}). No action dimension.`});
+
+  // Number sum
+  const nums=cards.filter(c=>c.cardData?.rank&&c.cardData.rank!=="Ace").map(c=>parseInt(c.cardData.rank));
+  const aces=cards.filter(c=>c.cardData?.rank==="Ace").length;
+  const total=nums.reduce((a,b)=>a+b,0)+aces;
+  if(total>0){let n=total;while(n>9&&n!==11&&n!==22)n=String(n).split("").reduce((a,b)=>a+parseInt(b),0);
+    f.push({rule:0,type:"numerology",label:"Number Sum",detail:`Total: ${total}, reduces to ${n}`});}
+
+  // Corners
+  const corners=[1,3,7,9].map(b=>g[b]);
+  f.push({rule:0,type:"corners",label:"Four Corners",detail:corners.map(c=>`${c.card} (${c.reversed?"R":"U"})`).join(" → ")});
+
+  return f;
+}
+
+// Cross-spread analysis
+function analyzeCross(spreads){
+  if(spreads.length<2)return[];const f=[],recent=spreads.slice(-5);
+  const pivots=recent.map(s=>{const p=s.cards.find(c=>c.box===5);return p?{card:p.card,reversed:p.reversed}:null;}).filter(Boolean);
+  if(pivots.length>=2&&pivots.some((p,i)=>i>0&&p.card!==pivots[i-1].card))
+    f.push({type:"cross",label:"Pivot Changing",detail:pivots.map(p=>`${p.reversed?"R ":""}${p.card}`).join(" → ")});
+  const b9s=recent.map(s=>{const b=s.cards.find(c=>c.box===9);return b?{card:b.card,reversed:b.reversed,type:b.cardData?.type}:null;}).filter(Boolean);
+  if(b9s.length>=2)f.push({type:"cross",label:"Box 9 Progression",detail:b9s.map(b=>`${b.reversed?"R ":""}${b.card}`).join(" → ")});
+  const ratios=recent.map(s=>({u:s.cards.filter(c=>!c.reversed).length}));
+  f.push({type:"cross",label:"Orientation Shift",detail:ratios.map(r=>`${r.u}U/${9-r.u}R`).join(" → ")});
+  for(let c=1;c<=3;c++){
+    const cs=recent.map(s=>{const cc=[1,2,3].map(r=>s.cards.find(x=>x.box===((r-1)*3)+c));
+      return cc.every(x=>!x?.reversed)?"resolved":cc.every(x=>x?.reversed)?"unresolved":"mixed";});
+    if(cs.some((s,i)=>i>0&&s!==cs[i-1]))f.push({type:"cross",label:`${COL_NAMES[c]} Column Rate`,detail:cs.join(" → ")});
+  }
+  const cf={};recent.forEach(s=>s.cards.forEach(c=>{if(!cf[c.card])cf[c.card]={count:0,pos:[],ori:[]};cf[c.card].count++;cf[c.card].pos.push(c.box);cf[c.card].ori.push(c.reversed?"R":"U");}));
+  Object.entries(cf).filter(([_,v])=>v.count>=2).sort((a,b)=>b[1].count-a[1].count).forEach(([card,d])=>{
+    f.push({type:"cross",label:`Recurring: ${card}`,detail:`${d.count}x. Positions: ${d.pos.join(",")}. Orientations: ${d.ori.join(",")}`});});
+  const lh=recent.map(s=>{const u=s.cards.filter(c=>!c.reversed);if(u.length!==3)return false;
+    const rs=new Set(u.map(c=>POSITIONS[c.box-1].row)),cs2=new Set(u.map(c=>POSITIONS[c.box-1].col));return rs.size===3&&cs2.size===3;});
+  if(lh.includes(true))f.push({type:"cross",label:"Latin Square History",detail:lh.map(v=>v?"✓":"✗").join(" → ")});
+  return f;
+}
+
+// Rendering
+function renderNav(){
+  const btns=[["input","New Pull"],["history",`History (${spreads.length})`],["cross","Cross-Analysis"],["patterns","Patterns"],["definitions","Card Definitions"]];
+  document.getElementById("nav-btns").innerHTML=btns.map(([v,l])=>`<button class="nav-btn${currentView===v?" active":""}" onclick="switchView('${v}')">${l}</button>`).join("");
+}
+
+function switchView(v){currentView=v;renderNav();render();}
+
+function buildCardOptions(){
+  let h='<option value="">Select card</option><optgroup label="─── Elders (Major) ───">';
+  MAJORS.forEach(m=>{h+=`<option value="${m}">${m}</option>`;});h+='</optgroup>';
+  SUITS.forEach(s=>{h+=`<optgroup label="─── ${s} ───">`;
+    COURTS.forEach(c=>{h+=`<option value="${c} of ${s}">${c} of ${s}</option>`;});
+    RANKS.forEach(r=>{h+=`<option value="${r} of ${s}">${r} of ${s}</option>`;});h+='</optgroup>';});
+  return h;
+}
+
+function render(){
+  const el=document.getElementById("main-content");
+  if(currentView==="input")renderInput(el);
+  else if(currentView==="analysis")renderAnalysis(el);
+  else if(currentView==="history")renderHistory(el);
+  else if(currentView==="cross")renderCross(el);
+  else if(currentView==="patterns")renderPatterns(el);
+  else if(currentView==="definitions")renderDefinitions(el);
+}
+
+function renderInput(el){
+  let h=`<div class="input-header"><input type="datetime-local" value="${spreadDate}" onchange="spreadDate=this.value"><input placeholder="Note (optional)" value="${spreadNote}" onchange="spreadNote=this.value"></div><div class="grid">`;
+  POSITIONS.forEach(p=>{
+    const c=currentCards.find(x=>x.box===p.box);
+    h+=`<div class="cell${c?.card?" filled":""}${c?.reversed?" rev":""}">
+      <div class="cell-box">Box ${p.box}</div><div class="cell-pos">${p.label}</div>
+      <select onchange="updateCard(${p.box},this.value)">${buildCardOptions().replace(`value="${c?.card||""}"`,`value="${c?.card||""}" selected`)}</select>
+      <button class="rev-btn${c?.reversed?" active":""}" onclick="toggleRev(${p.box})">${c?.reversed?"R ↓":"U ↑"}</button>
+    </div>`;
+  });
+  h+=`</div><button class="save-btn" onclick="saveSpread()">Save & Analyze</button>`;
+  el.innerHTML=h;
+  // Fix select values
+  currentCards.forEach(c=>{if(c.card){const sel=el.querySelectorAll("select")[c.box-1];if(sel)sel.value=c.card;}});
+}
+
+function renderAnalysis(el){
+  if(!selectedSpread){el.innerHTML='<div class="empty">Select a spread from history.</div>';return;}
+  const s=selectedSpread;
+  let h=`<div class="analysis-header"><span>${new Date(s.date).toLocaleString()}</span>${s.note?`<span class="analysis-note">${s.note}</span>`:""}</div>`;
+  h+='<div class="mini-grid">';
+  s.cards.forEach(c=>{h+=`<div class="mini-cell ${c.reversed?"mini-r":"mini-u"}"><span class="mini-box">${c.box}</span><span class="mini-card">${c.reversed?"R ":""}${c.card}</span></div>`;});
+  h+='</div>';
+
+  // Card definitions for this spread
+  h+='<div class="section-title">CARD DEFINITIONS</div>';
+  s.cards.forEach(c=>{
+    const d=CARD_DEFS[c.card];
+    if(d){
+      h+=`<div class="card-def"><div class="card-def-name">Box ${c.box}: ${c.reversed?"R ":""}${c.card}</div>`;
+      if(d.trad)h+=`<div class="card-def-trad">${d.trad}</div>`;
+      h+=`<div class="card-def-meaning">${d.meaning}</div>`;
+      if(d.questions)h+=`<div class="card-def-q">${d.questions}</div>`;
+      if(d.suitThread)h+=`<div class="card-def-thread">${d.suitThread}</div>`;
+      if(c.cardData?.suit&&SUIT_THREADS[c.cardData.suit])h+=`<div class="card-def-thread">Suit thread: ${SUIT_THREADS[c.cardData.suit]}</div>`;
+      h+='</div>';
+    }
+  });
+
+  // Structural analysis
+  h+='<div class="section-title" style="margin-top:20px">STRUCTURAL ANALYSIS</div>';
+  analyzeSpread(s.cards).forEach(f=>{
+    h+=`<div class="finding${f.type==="sync"||f.type==="latin"?" hi":""}${f.type==="temporal"?" warn":""}">
+      <div class="finding-label">${f.label}${f.rule>0?`<span class="rule-tag">Rule ${f.rule}</span>`:""}</div>
+      <div class="finding-detail">${f.detail}</div></div>`;
+  });
+
+  // Outcome
+  h+='<div class="outcome-section"><div class="section-title">OUTCOME (log when 2-3 day offset resolves)</div>';
+  if(outcomes[s.id]){
+    h+=`<div class="outcome-logged"><div>${outcomes[s.id].text}</div><div class="outcome-date">Logged: ${new Date(outcomes[s.id].date).toLocaleString()}</div></div>`;
+  }else{
+    h+=`<div class="outcome-input"><textarea id="outcome-text" placeholder="What manifested 2-3 days after this pull?"></textarea><button class="outcome-btn" onclick="logOutcome('${s.id}')">Log Outcome</button></div>`;
+  }
+  h+='</div>';
+  el.innerHTML=h;
+}
+
+function renderHistory(el){
+  let h=`<div class="section-title">SPREAD HISTORY (${spreads.length})</div>`;
+  if(!spreads.length){h+='<div class="empty">No spreads yet.</div>';el.innerHTML=h;return;}
+  [...spreads].reverse().forEach(s=>{
+    h+=`<div class="hist-item" onclick="selectSpread('${s.id}')"><div class="hist-date">${new Date(s.date).toLocaleString()}</div><div class="hist-cards">`;
+    s.cards.forEach(c=>{h+=`<span class="hist-card${c.reversed?" r":""}">${c.reversed?"R ":""}${c.card}</span>`;});
+    h+='</div>';
+    if(s.note)h+=`<div class="hist-note">${s.note}</div>`;
+    if(outcomes[s.id])h+='<div class="hist-outcome">✓ Outcome logged</div>';
+    h+=`<button class="del-btn" onclick="event.stopPropagation();deleteSpread('${s.id}')">×</button></div>`;
+  });
+  el.innerHTML=h;
+}
+
+function renderCross(el){
+  let h='<div class="section-title">CROSS-SPREAD ANALYSIS</div>';
+  if(spreads.length<2){h+='<div class="empty">Need at least 2 spreads.</div>';el.innerHTML=h;return;}
+  analyzeCross(spreads).forEach(f=>{h+=`<div class="finding"><div class="finding-label">${f.label}</div><div class="finding-detail">${f.detail}</div></div>`;});
+  el.innerHTML=h;
+}
+
+function renderPatterns(el){
+  let h='<div class="section-title">PATTERN LIBRARY</div>';
+  if(spreads.length<3){h+='<div class="empty">Need at least 3 spreads with outcomes.</div>';el.innerHTML=h;return;}
+  
+  h+='<div class="pat-section"><div class="pat-title">Outcome-Paired Configurations</div>';
+  Object.entries(outcomes).forEach(([id,o])=>{
+    const s=spreads.find(x=>x.id===id);if(!s)return;
+    const findings=analyzeSpread(s.cards);
+    const hasL=findings.some(f=>f.type==="latin"),hasS=findings.some(f=>f.type==="sync");
+    const u=s.cards.filter(c=>!c.reversed).length;
+    const t={major:0,minor:0,court:0};s.cards.forEach(c=>{if(c.cardData)t[c.cardData.type]++;});
+    h+=`<div class="pat-item"><div class="pat-config"><span>${u}U/${9-u}R</span><span>${t.major}M/${t.court}C/${t.minor}m</span>${hasL?'<span class="pat-tag">Latin</span>':""}${hasS?'<span class="pat-tag">Sync</span>':""}</div><div class="pat-outcome">${o.text}</div><div class="pat-date">Pull: ${new Date(s.date).toLocaleDateString()} → Outcome: ${new Date(o.date).toLocaleDateString()}</div></div>`;
+  });
+  if(!Object.keys(outcomes).length)h+='<div class="empty">No outcomes logged yet.</div>';
+  h+='</div>';
+
+  h+='<div class="pat-section"><div class="pat-title">Structural Frequency</div>';
+  const feat={latin:0,sync:0,antiDiagR:0,pivotR:0,box9R:0};
+  spreads.forEach(s=>{const f=analyzeSpread(s.cards);
+    if(f.some(x=>x.type==="latin"))feat.latin++;if(f.some(x=>x.type==="sync"))feat.sync++;
+    if(f.some(x=>x.label==="Anti-Diagonal Reversed"))feat.antiDiagR++;
+    const piv=s.cards.find(c=>c.box===5);if(piv?.reversed)feat.pivotR++;
+    const b9=s.cards.find(c=>c.box===9);if(b9?.reversed)feat.box9R++;});
+  Object.entries(feat).filter(([_,v])=>v>0).forEach(([k,v])=>{
+    h+=`<div class="freq-item"><span class="freq-label">${k}</span><span class="freq-bar"><span class="freq-fill" style="width:${(v/spreads.length)*100}%"></span></span><span class="freq-count">${v}/${spreads.length}</span></div>`;});
+  h+='</div>';
+
+  h+='<div class="pat-section"><div class="pat-title">Offset Tracking</div>';
+  const diffs=[];
+  Object.entries(outcomes).forEach(([id,o])=>{const s=spreads.find(x=>x.id===id);if(!s)return;
+    const d=Math.round((new Date(o.date)-new Date(s.date))/(1000*60*60*24));diffs.push(d);
+    h+=`<div class="offset-item"><span>${d} days</span><span class="offset-note">${s.note||new Date(s.date).toLocaleDateString()}</span></div>`;});
+  if(diffs.length>=3){const avg=(diffs.reduce((a,b)=>a+b,0)/diffs.length).toFixed(1);h+=`<div class="offset-avg">Average offset: ${avg} days</div>`;}
+  h+='</div>';
+  el.innerHTML=h;
+}
+
+function renderDefinitions(el){
+  let h='<div class="section-title">CARD DEFINITIONS (McQuillar)</div><input class="def-search" placeholder="Search cards..." oninput="filterDefs(this.value)" id="def-search">';
+  h+='<div id="def-list">';
+  h+=buildDefList("");
+  h+='</div>';
+  el.innerHTML=h;
+}
+
+function buildDefList(q){
+  let h='';const ql=q.toLowerCase();
+  Object.entries(CARD_DEFS).filter(([name])=>!q||name.toLowerCase().includes(ql)).forEach(([name,d])=>{
+    h+=`<div class="card-def"><div class="card-def-name">${name}</div>`;
+    if(d.trad)h+=`<div class="card-def-trad">${d.trad}</div>`;
+    h+=`<div class="card-def-meaning">${d.meaning}</div>`;
+    if(d.questions)h+=`<div class="card-def-q">${d.questions}</div>`;
+    if(d.suitThread)h+=`<div class="card-def-thread">${d.suitThread}</div>`;
+    h+='</div>';
+  });
+  return h;
+}
+
+function filterDefs(q){document.getElementById("def-list").innerHTML=buildDefList(q);}
+
+// Actions
+function updateCard(box,name){
+  const cd=ALL_CARDS.find(c=>c.name===name)||null;
+  currentCards=currentCards.map(c=>c.box===box?{...c,card:name,cardData:cd}:c);
+  render();
+}
+function toggleRev(box){currentCards=currentCards.map(c=>c.box===box?{...c,reversed:!c.reversed}:c);render();}
+
+async function saveSpread(){
+  if(currentCards.filter(c=>c.card).length<9){notify("Fill all 9 positions");return;}
+  const s={id:Date.now().toString(),date:spreadDate,note:spreadNote,cards:currentCards.map(c=>({...c}))};
+  spreads=[...spreads,s].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  await saveSpreads();selectedSpread=s;currentView="analysis";
+  currentCards=POSITIONS.map(p=>({box:p.box,card:"",reversed:false,cardData:null}));
+  spreadDate=new Date().toISOString().slice(0,16);spreadNote="";
+  renderNav();render();notify("Spread saved");
+}
+
+function selectSpread(id){selectedSpread=spreads.find(s=>s.id===id);currentView="analysis";renderNav();render();}
+
+async function deleteSpread(id){
+  spreads=spreads.filter(s=>s.id!==id);await saveSpreads();
+  delete outcomes[id];await saveOutcomes();
+  if(selectedSpread?.id===id)selectedSpread=null;
+  renderNav();render();notify("Deleted");
+}
+
+async function logOutcome(id){
+  const t=document.getElementById("outcome-text");if(!t||!t.value.trim())return;
+  outcomes[id]={text:t.value.trim(),date:new Date().toISOString()};
+  await saveOutcomes();render();notify("Outcome logged");
+}
+
+// Init
+(async()=>{await load();renderNav();render();})();
+</script>
+</body>
+</html>
